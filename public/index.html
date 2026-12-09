@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>YouTube Auto Clipper AI</title>
+<style>
+  body { font-family: sans-serif; max-width: 500px; margin: 60px auto; text-align: center; }
+  input { width: 80%; padding: 10px; margin-bottom: 10px; }
+  button { padding: 10px 20px; cursor: pointer; margin: 5px; }
+  video { width: 100%; margin-top: 20px; }
+  #reason { color: #555; font-style: italic; margin-top: 10px; }
+</style>
+</head>
+<body>
+  <h2>🎬 YouTube Auto Clipper (AI)</h2>
+  <input id="ytLink" placeholder="Paste link YouTube di sini..." />
+  <br>
+  <button onclick="prosesLengkap()">✨ Buat Klip Otomatis (AI pilih momen)</button>
+  <p id="status"></p>
+  <p id="reason"></p>
+  <video id="hasil" controls style="display:none;"></video>
+
+  <script>
+    async function prosesLengkap() {
+      const url = document.getElementById("ytLink").value;
+      const status = document.getElementById("status");
+      const reasonEl = document.getElementById("reason");
+      status.innerText = "🔍 AI sedang menganalisis video...";
+      reasonEl.innerText = "";
+
+      // Step 1: AI cari momen terbaik
+      const analyzeRes = await fetch("/api/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url })
+      });
+      const analyzeData = await analyzeRes.json();
+
+      if (!analyzeData.success) {
+        status.innerText = "Error: " + analyzeData.error;
+        return;
+      }
+
+      reasonEl.innerText = "💡 " + analyzeData.reason;
+      status.innerText = `✂️ Memotong video mulai dari ${analyzeData.startTime}...`;
+
+      // Step 2: Download & potong video
+      const clipRes = await fetch("/api/clip", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url, startTime: analyzeData.startTime })
+      });
+      const clipData = await clipRes.json();
+
+      if (clipData.success) {
+        status.innerText = "✅ Selesai!";
+        const video = document.getElementById("hasil");
+        video.src = clipData.url;
+        video.style.display = "block";
+      } else {
+        status.innerText = "Error: " + clipData.error;
+      }
+    }
+  </script>
+</body>
+</html>
